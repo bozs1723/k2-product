@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Box, Check, ChevronRight, Clock, Layers, MessageCircle, Package, Scissors, Search, Star } from "lucide-react";
+import { ArrowLeft, Box, Check, ChevronRight, Clock, Layers, MessageCircle, Package, Scissors, Search, Star, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { products, ProductCategory } from "@/data/products";
+import { unitPriceForQty } from "@/lib/quote";
+import { lineChatUrl } from "@/lib/config";
 
-const WHATSAPP_NUMBER = "66800000000";
+const LINE_HREF = lineChatUrl();
 
-const CATEGORIES: { id: ProductCategory | "all"; labelTH: string; icon: any; activeCls: string; inactiveCls: string }[] = [
+const CATEGORIES: { id: ProductCategory | "all"; labelTH: string; icon: LucideIcon; activeCls: string; inactiveCls: string }[] = [
     { id: "all", labelTH: "ทั้งหมด", icon: Star, activeCls: "bg-primary text-white border-primary", inactiveCls: "bg-white text-gray-600 border-gray-200 hover:border-gray-300" },
     { id: "signage", labelTH: "งานป้าย", icon: Layers, activeCls: "bg-primary text-white border-primary", inactiveCls: "bg-blue-50 text-blue-700 border-blue-200 hover:border-blue-300" },
     { id: "premium", labelTH: "ของพรีเมียม", icon: Box, activeCls: "bg-primary text-white border-primary", inactiveCls: "bg-purple-50 text-purple-700 border-purple-200 hover:border-purple-300" },
@@ -24,14 +26,13 @@ const CARD_ACCENT: Record<string, { topBg: string; iconBg: string; iconEmoji: st
 
 function ProductListContent() {
     const searchParams = useSearchParams();
-    const initialCategory = (searchParams.get("category") as ProductCategory | "all") || "all";
-    const [activeCategory, setActiveCategory] = useState<ProductCategory | "all">(initialCategory);
+    const router = useRouter();
+    // อ่านหมวดจาก URL โดยตรง — รองรับลิงก์ ?category=... จากหน้าแรกและปุ่ม back/forward
+    const activeCategory = (searchParams.get("category") as ProductCategory | "all") || "all";
+    const setActiveCategory = (cat: ProductCategory | "all") => {
+        router.replace(cat === "all" ? "/products" : `/products?category=${cat}`, { scroll: false });
+    };
     const [search, setSearch] = useState("");
-
-    useEffect(() => {
-        const cat = searchParams.get("category") as ProductCategory | "all";
-        if (cat) setActiveCategory(cat);
-    }, [searchParams]);
 
     const filtered = products.filter((p) => {
         const matchCat = activeCategory === "all" || p.category === activeCategory;
@@ -57,13 +58,13 @@ function ProductListContent() {
                         <span className="font-bold text-sm text-slate-800">สินค้าทั้งหมด</span>
                     </div>
                     <a
-                        href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                        href={LINE_HREF}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-50 border border-green-200 text-green-700 text-xs font-semibold hover:bg-green-100 transition-colors"
                     >
                         <MessageCircle className="w-3.5 h-3.5" />
-                        ติดต่อ
+                        ติดต่อ LINE
                     </a>
                 </div>
             </header>
@@ -147,7 +148,7 @@ function ProductListContent() {
                                                         </div>
                                                         <div className="text-right shrink-0">
                                                             <div className="text-xs text-slate-400">เริ่มต้น</div>
-                                                            <div className="text-sm font-bold text-primary">฿{product.basePrice.toLocaleString()}</div>
+                                                            <div className="text-sm font-bold text-primary">฿{unitPriceForQty(product.tiers, product.minOrder).toLocaleString()}</div>
                                                             <div className="text-xs text-slate-400">/{product.unit}</div>
                                                         </div>
                                                     </div>
@@ -177,7 +178,7 @@ function ProductListContent() {
             </main>
 
             <a
-                href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                href={LINE_HREF}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-green-500 hover:bg-green-400 rounded-full flex items-center justify-center shadow-2xl shadow-green-400/40 transition-all hover:scale-110 active:scale-95"

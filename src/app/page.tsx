@@ -4,15 +4,17 @@ import { motion } from "framer-motion";
 import { ArrowRight, Box, Layers, MessageCircle, Phone, Scissors } from "lucide-react";
 import Link from "next/link";
 import { products } from "@/data/products";
+import { lineChatUrl, lineQuoteUrl, CONTACT } from "@/lib/config";
 
-const WHATSAPP_NUMBER = "66800000000";
+const LINE_HREF = lineChatUrl();
+const LINE_GREET = lineQuoteUrl("สวัสดีครับ สนใจสั่งสินค้าจาก K2 Sign Media");
 
 const CATEGORIES = [
   {
     id: "signage",
     title: "งานป้าย",
     titleEN: "Signage",
-    description: "ป้าย 3D LED, ไวนิล, UV, สติ๊กเกอร์, ป้ายตั้งโต๊ะ",
+    description: "ป้าย QR Code และสติ๊กเกอร์ไดคัท คำนวณราคาออนไลน์ได้ทันที",
     icon: Layers,
     gradient: "from-blue-400 to-cyan-400",
     bg: "bg-blue-50",
@@ -24,7 +26,7 @@ const CATEGORIES = [
     id: "premium",
     title: "ของพรีเมียม",
     titleEN: "Premium Goods",
-    description: "แก้ว กระบอกน้ำ กระเป๋าผ้า พวงกุญแจ เข็มกลัด ของขวัญองค์กร",
+    description: "พวงกุญแจอะคริลิกพิมพ์ UV เต็มสี ของแจก/งานอีเวนต์",
     icon: Box,
     gradient: "from-purple-400 to-pink-400",
     bg: "bg-purple-50",
@@ -36,7 +38,7 @@ const CATEGORIES = [
     id: "garment",
     title: "เสื้อผ้า / สกรีน",
     titleEN: "Garment",
-    description: "เสื้อยืด เสื้อโปโล หมวก พิมพ์ DTG / สกรีน / ปัก",
+    description: "เสื้อ DTG พิมพ์ดิจิทัล ไม่มีขั้นต่ำ สีคมเหมือนรูป",
     icon: Scissors,
     gradient: "from-rose-400 to-orange-400",
     bg: "bg-rose-50",
@@ -69,13 +71,13 @@ export default function Home() {
             <Link href="/products?category=garment" className="hover:text-foreground transition-colors">เสื้อผ้า</Link>
           </nav>
           <a
-            href={`https://wa.me/${WHATSAPP_NUMBER}`}
+            href={LINE_HREF}
             target="_blank"
             rel="noopener noreferrer"
             className="hidden md:flex items-center gap-2 px-4 py-2 rounded-full bg-green-500 hover:bg-green-400 text-white text-sm font-semibold transition-colors shadow-sm"
           >
             <MessageCircle className="w-4 h-4" />
-            ติดต่อเรา
+            ติดต่อ LINE
           </a>
         </div>
       </header>
@@ -100,16 +102,16 @@ export default function Home() {
             </div>
 
             <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight mb-4 leading-tight text-foreground">
-              สั่งทำสินค้า<br />
+              รู้ราคาทันที<br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-400">
-                กำหนดเองได้ทุกชิ้น
+                ไม่ต้องรอแอดไลน์
               </span>
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground mb-2 max-w-xl mx-auto">
-              ป้ายโฆษณา · ของพรีเมียมองค์กร · เสื้อผ้าสกรีน
+              ป้าย QR · พวงกุญแจอะคริลิก · เสื้อ DTG · สติ๊กเกอร์
             </p>
             <p className="text-sm text-muted-foreground/70 mb-10">
-              เลือกสินค้า ปรับตัวเลือก คำนวณราคาแบบ Real-time แล้วส่งคำสั่งได้เลย
+              เลือกสินค้า ปรับตัวเลือก เห็นราคาประมาณการทันที แล้วส่งใบเสนอราคาเข้า LINE ได้เลย
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -117,17 +119,17 @@ export default function Home() {
                 href="/products"
                 className="h-12 px-8 rounded-full bg-primary hover:bg-primary/90 text-white font-bold flex items-center justify-center gap-2 transition-all group text-base shadow-lg shadow-primary/20"
               >
-                ดูสินค้าทั้งหมด
+                คำนวณราคาทันที
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </Link>
               <a
-                href={`https://wa.me/${WHATSAPP_NUMBER}?text=สวัสดีครับ สนใจสั่งสินค้าจาก K2 Sign Media`}
+                href={LINE_GREET}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="h-12 px-8 rounded-full bg-white hover:bg-green-50 border border-green-200 text-green-700 font-bold flex items-center justify-center gap-2 transition-all text-base shadow-sm"
               >
                 <MessageCircle className="w-4 h-4" />
-                สอบถามราคา WhatsApp
+                สอบถามทาง LINE
               </a>
             </div>
           </motion.div>
@@ -179,10 +181,10 @@ export default function Home() {
             <h2 className="text-2xl font-bold text-center mb-10 text-foreground">ทำไมต้องเลือก K2 Sign Media?</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
               {[
-                { icon: "⚡", title: "ผลิตเร็ว", desc: "บางรายการรับได้ภายใน 1 วัน" },
-                { icon: "🛡️", title: "คุณภาพสูง", desc: "วัสดุส่งออกมาตรฐานสากล" },
-                { icon: "📦", title: "จัดส่งทั่วไทย", desc: "ส่งตรงถึงมือทุกจังหวัด" },
-                { icon: "💬", title: "บริการหลังขาย", desc: "ทีมดูแลพร้อมให้คำปรึกษา" },
+                { icon: "🧮", title: "รู้ราคาทันที", desc: "คำนวณราคาเองได้ ไม่ต้องรอตอบ" },
+                { icon: "⚡", title: "ผลิตเร็ว", desc: "บางรายการรับได้ภายใน 1-2 วัน" },
+                { icon: "📉", title: "ยิ่งเยอะยิ่งถูก", desc: "ราคาต่อชิ้นลดตามจำนวน" },
+                { icon: "💬", title: "ยืนยันทาง LINE", desc: "ส่งใบเสนอราคา + แนบไฟล์ได้เลย" },
               ].map((item) => (
                 <div key={item.title} className="flex flex-col items-center gap-3">
                   <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center text-3xl shadow-sm border border-slate-200">
@@ -206,26 +208,26 @@ export default function Home() {
             <span className="text-xs text-muted-foreground">บริษัท เคทูไซน์ มีเดีย จำกัด</span>
           </div>
           <div className="flex items-center gap-6 text-xs text-muted-foreground">
-            <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-green-600 transition-colors">
-              <MessageCircle className="w-3 h-3" /> WhatsApp
+            <a href={LINE_HREF} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-green-600 transition-colors">
+              <MessageCircle className="w-3 h-3" /> LINE {CONTACT.lineId}
             </a>
-            <a href="tel:+66800000000" className="flex items-center gap-1 hover:text-foreground transition-colors">
-              <Phone className="w-3 h-3" /> โทร
+            <a href={`tel:${CONTACT.phone}`} className="flex items-center gap-1 hover:text-foreground transition-colors">
+              <Phone className="w-3 h-3" /> {CONTACT.phone}
             </a>
-            <a href="https://www.k2sign.com" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
-              www.k2sign.com
+            <a href={CONTACT.website} target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
+              {CONTACT.website.replace("https://", "")}
             </a>
           </div>
         </div>
       </footer>
 
-      {/* WhatsApp Floating Button */}
+      {/* LINE Floating Button */}
       <a
-        href={`https://wa.me/${WHATSAPP_NUMBER}?text=สวัสดีครับ สนใจสั่งสินค้าจาก K2 Sign Media`}
+        href={LINE_GREET}
         target="_blank"
         rel="noopener noreferrer"
         className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-green-500 hover:bg-green-400 rounded-full flex items-center justify-center shadow-2xl shadow-green-500/30 transition-all hover:scale-110 active:scale-95"
-        title="ติดต่อทาง WhatsApp"
+        title="ติดต่อทาง LINE"
       >
         <MessageCircle className="w-6 h-6 text-white" />
       </a>

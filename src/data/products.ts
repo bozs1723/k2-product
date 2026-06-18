@@ -1,575 +1,376 @@
+// ═══════════════════════════════════════════════════════════════
+// K2 Instant Quote — Product & Pricing Model (MVP)
+//
+// เริ่มจาก 4 สินค้าที่ "สูตรราคาชัด" เท่านั้น:
+//   1) ป้าย QR        (signage)
+//   2) พวงกุญแจอะคริลิก (premium)
+//   3) เสื้อ DTG       (garment)
+//   4) สติ๊กเกอร์       (signage)
+// สินค้าอื่น (Acrylic, Light Box, ป้ายร้าน) ค่อยเพิ่มเมื่อระบบนิ่ง
+// ═══════════════════════════════════════════════════════════════
+
 export type ProductCategory = "signage" | "premium" | "garment";
+
+/** ราคาต่อหน่วยตามช่วงจำนวน — ยิ่งสั่งเยอะ unitPrice ยิ่งถูก */
+export interface PriceTier {
+    minQty: number;
+    unitPrice: number;
+}
+
+/**
+ * ตัวเลือกหนึ่งค่า. สูตรคิดราคาต่อหน่วยจะทำตามลำดับ:
+ *   unit = (unit + unitAdd) * (unitMultiplier ?? 1)
+ * แล้วบวก flatAdd (ค่าครั้งเดียว เช่น ค่าแม่พิมพ์) เข้ายอดรวม
+ * และบวก addDays เข้าระยะเวลาผลิต
+ */
+export interface OptionChoice {
+    label: string;
+    value: string;
+    unitAdd?: number;        // บวกต่อหน่วย (บาท)
+    unitMultiplier?: number; // คูณราคาต่อหน่วย (เช่น พิมพ์สองหน้า = 1.5)
+    flatAdd?: number;        // ค่าใช้จ่ายครั้งเดียวต่อออเดอร์ (บาท)
+    addDays?: number;        // เพิ่มวันผลิต
+    note?: string;
+}
 
 export interface ProductOption {
     id: string;
-    name: string;
-    choices: {
-        label: string;
-        value: string;
-        priceModifier: number;
-    }[];
+    name: string;   // ป้ายภาษาไทย
+    hint?: string;
+    choices: OptionChoice[];
+}
+
+export interface FAQ {
+    q: string;
+    a: string;
 }
 
 export interface Product {
     id: string;
-    name: string;
+    name: string;     // EN
     nameTH: string;
     category: ProductCategory;
+    tagline: string;  // ประโยคขายสั้น ๆ
     description: string;
     descriptionTH: string;
-    basePrice: number;
-    unit: string; // e.g., "ชิ้น", "ตัว", "ใบ"
+    unit: string;          // เช่น "ชิ้น", "ตัว", "ใบ", "ดวง"
+    tiers: PriceTier[];    // เรียง minQty จากน้อยไปมาก
     minOrder: number;
+    qtyStep: number;       // ปุ่ม +/- เพิ่มทีละเท่าไร
     baseProductionDays: number;
-    images: string[];
+    setupFee?: number;     // ค่าตั้งงานครั้งเดียว (บาท)
     options: ProductOption[];
+    highlights: string[];  // จุดขาย bullet
+    faqs: FAQ[];
 }
 
 export const products: Product[] = [
-    // ═══════════════════════════════════════════
-    // SIGNAGE
-    // ═══════════════════════════════════════════
+    // ───────────────────────────────────────────────
+    // 1) ป้าย QR — สูตรง่ายสุด เริ่มก่อน
+    // ───────────────────────────────────────────────
     {
-        id: "sign-3d-acrylic",
-        name: "3D Acrylic LED Sign",
-        nameTH: "ป้าย 3D อะคริลิค LED",
+        id: "qr-sign",
+        name: "QR Code Sign",
+        nameTH: "ป้าย QR Code",
         category: "signage",
-        description: "Premium laser-cut acrylic letters with LED backlighting. Perfect for storefronts, corporate lobbies, and events.",
-        descriptionTH: "ป้ายอักษร 3D อะคริลิคตัดเลเซอร์พร้อมแสงไฟ LED เหมาะสำหรับหน้าร้าน ล็อบบี้บริษัท และงานอีเวนต์",
-        basePrice: 5000,
-        unit: "ชุด",
+        tagline: "ป้าย QR รับเงิน/รับรีวิว ผลิตไว ทนแดดทนฝน",
+        description:
+            "Durable printed QR code signs for payments, reviews, menus, and promotions. Choose size, material, stand, and lamination.",
+        descriptionTH:
+            "ป้าย QR สำหรับรับชำระเงิน รับรีวิว เมนู หรือโปรโมชัน เลือกขนาด วัสดุ ขาตั้ง และการเคลือบได้ งานคมชัด ทนแดดทนฝน",
+        unit: "ชิ้น",
+        tiers: [
+            { minQty: 1, unitPrice: 490 },
+            { minQty: 5, unitPrice: 420 },
+            { minQty: 10, unitPrice: 370 },
+            { minQty: 20, unitPrice: 330 },
+        ],
         minOrder: 1,
-        baseProductionDays: 7,
-        images: ["/placeholder.jpg"],
+        qtyStep: 1,
+        baseProductionDays: 3,
         options: [
             {
                 id: "size",
-                name: "ขนาด",
+                name: "ขนาดป้าย",
                 choices: [
-                    { label: "เล็ก (50 ซม.)", value: "sm", priceModifier: 0 },
-                    { label: "กลาง (100 ซม.)", value: "md", priceModifier: 3000 },
-                    { label: "ใหญ่ (200 ซม.)", value: "lg", priceModifier: 8000 },
+                    { label: "A5 (15×21 ซม.)", value: "a5", unitAdd: 0 },
+                    { label: "A4 (21×30 ซม.)", value: "a4", unitAdd: 90 },
+                    { label: "A3 (30×42 ซม.)", value: "a3", unitAdd: 200 },
+                    { label: "A2 (42×59 ซม.)", value: "a2", unitAdd: 420 },
                 ],
             },
-            {
-                id: "led",
-                name: "แสงไฟ LED",
-                choices: [
-                    { label: "ไม่มีไฟ", value: "none", priceModifier: 0 },
-                    { label: "ไฟขาวด้านหลัง", value: "white", priceModifier: 1500 },
-                    { label: "RGB หลากสี", value: "rgb", priceModifier: 2500 },
-                ],
-            },
-        ],
-    },
-    {
-        id: "sign-inkjet-banner",
-        name: "Inkjet Banner / Flex Sign",
-        nameTH: "ป้ายไวนิล / ป้าย Flex",
-        category: "signage",
-        description: "Full-color inkjet printed vinyl banners. Durable, weather-resistant, available in any size.",
-        descriptionTH: "ป้ายไวนิลพิมพ์อิงค์เจ็ทสีสด คงทน กันน้ำ ทำได้ทุกขนาด",
-        basePrice: 200,
-        unit: "ตร.ม.",
-        minOrder: 1,
-        baseProductionDays: 1,
-        images: ["/placeholder.jpg"],
-        options: [
             {
                 id: "material",
                 name: "วัสดุ",
                 choices: [
-                    { label: "ไวนิล (Vinyl)", value: "vinyl", priceModifier: 0 },
-                    { label: "ผ้า (Fabric)", value: "fabric", priceModifier: 100 },
-                    { label: "ฟิวเจอร์บอร์ด (Foamboard)", value: "foamboard", priceModifier: 80 },
+                    { label: "PP สังเคราะห์", value: "pp", unitAdd: 0, note: "น้ำหนักเบา กันน้ำ" },
+                    { label: "PVC 3 มม.", value: "pvc", unitAdd: 60, note: "แข็งแรง ตั้งโต๊ะได้" },
+                    { label: "ฟิวเจอร์บอร์ด", value: "foamboard", unitAdd: 30 },
                 ],
             },
             {
-                id: "finishing",
-                name: "การตกแต่ง",
+                id: "stand",
+                name: "ขาตั้ง",
                 choices: [
-                    { label: "ตอกตาไก่", value: "eyelet", priceModifier: 0 },
-                    { label: "เย็บขอบ", value: "hem", priceModifier: 50 },
+                    { label: "ไม่มีขาตั้ง", value: "none", unitAdd: 0 },
+                    { label: "ขาตั้งเหล็กตัว H", value: "steel_h", unitAdd: 120, addDays: 1 },
+                    { label: "ขาตั้งไม้", value: "wood", unitAdd: 150, addDays: 1 },
+                ],
+            },
+            {
+                id: "coat",
+                name: "การเคลือบ",
+                choices: [
+                    { label: "ไม่เคลือบ", value: "none", unitAdd: 0 },
+                    { label: "เคลือบเงา", value: "glossy", unitAdd: 25 },
+                    { label: "เคลือบด้าน UV", value: "matte_uv", unitAdd: 35, addDays: 1 },
                 ],
             },
         ],
-    },
-    {
-        id: "sign-uv-rigid",
-        name: "UV Print on Rigid Material",
-        nameTH: "งานพิมพ์ UV บนวัสดุแข็ง",
-        category: "signage",
-        description: "UV direct printing on acrylic, Plaswood, wood, metal, and glass for durable, high-resolution results.",
-        descriptionTH: "พิมพ์ UV โดยตรงบนอะคริลิค พลาสวู้ด ไม้ โลหะ และกระจก ให้สีสดคมชัดและทนทาน",
-        basePrice: 350,
-        unit: "ชิ้น",
-        minOrder: 1,
-        baseProductionDays: 2,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "material",
-                name: "วัสดุ",
-                choices: [
-                    { label: "อะคริลิค", value: "acrylic", priceModifier: 0 },
-                    { label: "พลาสวู้ด", value: "plaswood", priceModifier: -50 },
-                    { label: "ไม้", value: "wood", priceModifier: 100 },
-                    { label: "โลหะ", value: "metal", priceModifier: 200 },
-                ],
-            },
+        highlights: [
+            "ผลิตด่วน 1-3 วัน",
+            "ทนแดด ทนฝน ใช้กลางแจ้งได้",
+            "ยิ่งสั่งเยอะ ราคาต่อชิ้นยิ่งถูก",
+        ],
+        faqs: [
+            { q: "ส่งไฟล์ QR แบบไหน?", a: "ส่งไฟล์ภาพ QR หรือ URL มาทาง LINE ได้เลย ทีมออกแบบจัดวางให้ฟรี" },
+            { q: "ใช้กลางแจ้งได้ไหม?", a: "ได้ครับ แนะนำวัสดุ PVC + เคลือบ UV จะทนแดดทนฝนได้นานขึ้น" },
+            { q: "มีขั้นต่ำไหม?", a: "ไม่มีขั้นต่ำ สั่ง 1 ชิ้นก็ได้ แต่สั่งหลายชิ้นราคาต่อชิ้นถูกลง" },
         ],
     },
+
+    // ───────────────────────────────────────────────
+    // 2) พวงกุญแจอะคริลิก
+    // ───────────────────────────────────────────────
     {
-        id: "sign-sticker-label",
-        name: "Custom Sticker & Product Label",
-        nameTH: "สติ๊กเกอร์ / ฉลากสินค้า",
-        category: "signage",
-        description: "Custom die-cut stickers and product labels. UV printed for vibrant, durable results.",
-        descriptionTH: "สติ๊กเกอร์ตัดตามรูปและฉลากสินค้า พิมพ์ UV สวยงามคงทน",
-        basePrice: 5,
+        id: "acrylic-keychain",
+        name: "Acrylic Keychain",
+        nameTH: "พวงกุญแจอะคริลิก",
+        category: "premium",
+        tagline: "พิมพ์ UV เต็มสี ตัดตามรูป งานสะสม/ของแจกยอดนิยม",
+        description:
+            "Full-color UV printed acrylic keychains, cut to shape. Single or double-sided, choose hardware and packaging.",
+        descriptionTH:
+            "พวงกุญแจอะคริลิกพิมพ์ UV เต็มสี ตัดตามรูป เลือกพิมพ์หน้าเดียว/สองหน้า อุปกรณ์ห้อย และแพ็กกิ้งได้ นิยมทำของแจก งานอีเวนต์ และสินค้านักสะสม",
         unit: "ชิ้น",
-        minOrder: 50,
-        baseProductionDays: 2,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "material",
-                name: "วัสดุ",
-                choices: [
-                    { label: "ไวนิล (กันน้ำ)", value: "vinyl", priceModifier: 0 },
-                    { label: "กระดาษเคลือบ", value: "paper", priceModifier: -2 },
-                    { label: "เงิน (Silver Foil)", value: "silver", priceModifier: 3 },
-                ],
-            },
-            {
-                id: "finish",
-                name: "ผิวสำเร็จ",
-                choices: [
-                    { label: "เงา (Glossy)", value: "glossy", priceModifier: 0 },
-                    { label: "ด้าน (Matte)", value: "matte", priceModifier: 1 },
-                ],
-            },
+        tiers: [
+            { minQty: 20, unitPrice: 35 },
+            { minQty: 50, unitPrice: 28 },
+            { minQty: 100, unitPrice: 23 },
+            { minQty: 300, unitPrice: 18 },
+            { minQty: 500, unitPrice: 15 },
         ],
-    },
-    {
-        id: "sign-table-standee",
-        name: "Table Standee / Menu Board",
-        nameTH: "ป้ายตั้งโต๊ะ / เมนูบอร์ด",
-        category: "signage",
-        description: "Acrylic or aluminum table standees for restaurants, cafes, and events. Single or double-sided.",
-        descriptionTH: "ป้ายตั้งโต๊ะอะคริลิคหรืออะลูมิเนียม เหมาะสำหรับร้านอาหาร คาเฟ่ งานอีเวนต์ แบบหน้าเดียวหรือสองหน้า",
-        basePrice: 120,
-        unit: "ชิ้น",
-        minOrder: 1,
-        baseProductionDays: 2,
-        images: ["/placeholder.jpg"],
+        minOrder: 20,
+        qtyStep: 10,
+        baseProductionDays: 3,
         options: [
             {
                 id: "size",
-                name: "ขนาด",
+                name: "ขนาด (ด้านยาวสุด)",
                 choices: [
-                    { label: "A5", value: "a5", priceModifier: 0 },
-                    { label: "A4", value: "a4", priceModifier: 60 },
-                    { label: "A3", value: "a3", priceModifier: 120 },
+                    { label: "3 ซม.", value: "3cm", unitAdd: 0 },
+                    { label: "4 ซม.", value: "4cm", unitAdd: 5 },
+                    { label: "5 ซม.", value: "5cm", unitAdd: 10 },
+                    { label: "7 ซม.", value: "7cm", unitAdd: 18 },
                 ],
             },
             {
                 id: "sides",
-                name: "หน้า",
+                name: "จำนวนหน้าพิมพ์",
                 choices: [
-                    { label: "หน้าเดียว", value: "single", priceModifier: 0 },
-                    { label: "สองหน้า", value: "double", priceModifier: 50 },
+                    { label: "พิมพ์หน้าเดียว", value: "single", unitMultiplier: 1 },
+                    { label: "พิมพ์สองหน้า", value: "double", unitMultiplier: 1.5, addDays: 1 },
                 ],
             },
+            {
+                id: "ring",
+                name: "อุปกรณ์ห้อย",
+                choices: [
+                    { label: "ห่วงเหล็ก", value: "ring", unitAdd: 0 },
+                    { label: "โซ่ + ห่วง", value: "chain", unitAdd: 4 },
+                    { label: "พวงกุญแจหมุน", value: "swivel", unitAdd: 8 },
+                    { label: "สายคล้องมือถือ", value: "phone_strap", unitAdd: 6 },
+                ],
+            },
+            {
+                id: "pack",
+                name: "แพ็กกิ้ง",
+                choices: [
+                    { label: "ไม่แพ็ก (ใส่รวม)", value: "none", unitAdd: 0 },
+                    { label: "แพ็กซองใส OPP", value: "opp", unitAdd: 3 },
+                    { label: "แพ็กการ์ดพิมพ์", value: "card", unitAdd: 8, addDays: 1 },
+                ],
+            },
+        ],
+        highlights: [
+            "พิมพ์ UV เต็มสี ตัดตามรูปอิสระ",
+            "พิมพ์สองหน้าได้ สีคมทั้งสองด้าน",
+            "เหมาะงานอีเวนต์ / ของแจก / สินค้าศิลปิน",
+        ],
+        faqs: [
+            { q: "ไฟล์ต้องเตรียมยังไง?", a: "ส่งไฟล์ PNG พื้นหลังโปร่ง (300dpi) มาทาง LINE ทีมจะวางเส้นตัดให้ก่อนผลิต" },
+            { q: "พิมพ์สองหน้าต่างจากหน้าเดียวยังไง?", a: "สองหน้าจะเห็นลายชัดทั้งหน้า-หลัง ราคาคิดเพิ่มประมาณ 1.5 เท่าของหน้าเดียว" },
+            { q: "ขั้นต่ำเท่าไร?", a: "ขั้นต่ำ 20 ชิ้น เพิ่มทีละ 10 ชิ้น ยิ่งเยอะยิ่งถูก" },
         ],
     },
 
-    // ═══════════════════════════════════════════
-    // PREMIUM / GIVEAWAY
-    // ═══════════════════════════════════════════
+    // ───────────────────────────────────────────────
+    // 3) เสื้อ DTG
+    // ───────────────────────────────────────────────
     {
-        id: "premium-mug",
-        name: "Screen-Printed Ceramic Mug",
-        nameTH: "แก้วมัคสกรีน",
-        category: "premium",
-        description: "High-quality ceramic mugs with custom logo screen printing. Perfect for coffee shops and corporate giveaways.",
-        descriptionTH: "แก้วเซรามิคคุณภาพดีพิมพ์สกรีนโลโก้แบบกำหนดเอง เหมาะสำหรับคาเฟ่และของพรีเมียมองค์กร",
-        basePrice: 120,
-        unit: "ใบ",
-        minOrder: 12,
-        baseProductionDays: 5,
-        images: ["/placeholder.jpg"],
+        id: "dtg-shirt",
+        name: "DTG Printed Shirt",
+        nameTH: "เสื้อ DTG (พิมพ์ดิจิทัล)",
+        category: "garment",
+        tagline: "พิมพ์ดิจิทัลลงเสื้อ ไม่มีขั้นต่ำ สีคมเหมือนรูป",
+        description:
+            "Direct-to-garment digital printing. No minimum order. Print on your own shirts or order shirts from us.",
+        descriptionTH:
+            "พิมพ์ดิจิทัล DTG ลงเสื้อโดยตรง ความละเอียดสูง ไม่มีขั้นต่ำ พิมพ์ลงเสื้อของลูกค้าหรือสั่งเสื้อจากร้านก็ได้ เลือกตำแหน่ง ขนาดงานพิมพ์ และสีเสื้อ",
+        unit: "ตัว",
+        // ราคาฐาน = ค่าพิมพ์ A5 1 จุด บนเสื้อของลูกค้า
+        tiers: [
+            { minQty: 1, unitPrice: 120 },
+            { minQty: 10, unitPrice: 100 },
+            { minQty: 30, unitPrice: 85 },
+            { minQty: 100, unitPrice: 70 },
+        ],
+        minOrder: 1,
+        qtyStep: 1,
+        baseProductionDays: 2,
         options: [
+            {
+                id: "printSize",
+                name: "ขนาดงานพิมพ์",
+                choices: [
+                    { label: "A5 (โลโก้/อกเล็ก)", value: "a5", unitAdd: 0 },
+                    { label: "A4 (กลางอก)", value: "a4", unitAdd: 60 },
+                    { label: "A3 (เต็มหน้า)", value: "a3", unitAdd: 140 },
+                ],
+            },
+            {
+                id: "position",
+                name: "ตำแหน่งพิมพ์",
+                choices: [
+                    { label: "1 จุด", value: "1", unitAdd: 0 },
+                    { label: "2 จุด (หน้า + หลัง)", value: "2", unitAdd: 90, addDays: 1 },
+                ],
+            },
+            {
+                id: "shirt",
+                name: "เสื้อ",
+                choices: [
+                    { label: "เสื้อของลูกค้า (นำมาเอง)", value: "own", unitAdd: 0 },
+                    { label: "เสื้อคอกลม Combed จากร้าน", value: "shop", unitAdd: 130 },
+                ],
+            },
             {
                 id: "color",
-                name: "สีแก้ว",
+                name: "สีเสื้อ",
                 choices: [
-                    { label: "ขาว", value: "white", priceModifier: 0 },
-                    { label: "ดำ", value: "black", priceModifier: 20 },
-                    { label: "พาสเทล", value: "pastel", priceModifier: 30 },
-                ],
-            },
-            {
-                id: "print_sides",
-                name: "จำนวนหน้าพิมพ์",
-                choices: [
-                    { label: "1 หน้า", value: "1side", priceModifier: 0 },
-                    { label: "2 หน้า", value: "2side", priceModifier: 40 },
+                    { label: "ขาว", value: "white", unitAdd: 0 },
+                    { label: "สี", value: "color", unitAdd: 15 },
+                    { label: "ดำ / เข้ม (รองพื้นขาว)", value: "dark", unitAdd: 35 },
                 ],
             },
         ],
-    },
-    {
-        id: "premium-tumbler",
-        name: "Vacuum Insulated Tumbler",
-        nameTH: "แก้วเก็บอุณหภูมิ / กระบอกน้ำ",
-        category: "premium",
-        description: "Stainless steel double-wall vacuum tumbler with logo engraving or screen print. Keeps drinks hot/cold for hours.",
-        descriptionTH: "กระบอกน้ำสแตนเลสผนังสองชั้น สกรีนโลโก้หรือแกะสลัก เก็บอุณหภูมิได้นาน",
-        basePrice: 350,
-        unit: "ใบ",
-        minOrder: 12,
-        baseProductionDays: 5,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "color",
-                name: "สีกระบอก",
-                choices: [
-                    { label: "ดำด้าน (Matte Black)", value: "black", priceModifier: 0 },
-                    { label: "สีเงิน (Silver)", value: "silver", priceModifier: 0 },
-                    { label: "โรสโกลด์ (Rose Gold)", value: "rosegold", priceModifier: 50 },
-                    { label: "ขาว (White)", value: "white", priceModifier: 0 },
-                ],
-            },
-            {
-                id: "branding",
-                name: "การพิมพ์โลโก้",
-                choices: [
-                    { label: "สกรีน 1 หน้า", value: "print1", priceModifier: 0 },
-                    { label: "สกรีน 2 หน้า", value: "print2", priceModifier: 80 },
-                    { label: "แกะสลักเลเซอร์", value: "engrave", priceModifier: 100 },
-                ],
-            },
+        highlights: [
+            "ไม่มีขั้นต่ำ สั่งตัวเดียวก็ได้",
+            "พิมพ์ดิจิทัลสีคม ไล่เฉดได้เหมือนรูป",
+            "พิมพ์ลงเสื้อของคุณเอง หรือสั่งเสื้อจากร้าน",
+        ],
+        faqs: [
+            { q: "พิมพ์ลงเสื้อสีเข้มได้ไหม?", a: "ได้ครับ ใช้เทคนิครองพื้นขาว (white underbase) สีงานจะสด แต่คิดเพิ่มเล็กน้อย" },
+            { q: "เอาเสื้อมาเองได้ไหม?", a: "ได้ครับ เลือก ‘เสื้อของลูกค้า’ จะคิดเฉพาะค่าพิมพ์ แนะนำผ้าคอตตอนจะติดสีดีสุด" },
+            { q: "ไฟล์งานต้องละเอียดแค่ไหน?", a: "แนะนำ PNG พื้นโปร่ง 300dpi ขนาดเท่างานจริง ส่งมาทาง LINE ได้เลย" },
         ],
     },
+
+    // ───────────────────────────────────────────────
+    // 4) สติ๊กเกอร์
+    // ───────────────────────────────────────────────
     {
-        id: "premium-keychain-acrylic",
-        name: "Custom Acrylic Keychain",
-        nameTH: "พวงกุญแจอะคริลิค",
-        category: "premium",
-        description: "Full-color UV printed acrylic keychains in custom shapes. Popular for events, brands, and fan merchandise.",
-        descriptionTH: "พวงกุญแจอะคริลิคพิมพ์ UV สีสด ตัดตามรูปที่ต้องการ นิยมสำหรับงานอีเวนต์ แบรนด์ และสินค้านักสะสม",
-        basePrice: 35,
-        unit: "ชิ้น",
-        minOrder: 20,
-        baseProductionDays: 3,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "thickness",
-                name: "ความหนา",
-                choices: [
-                    { label: "3 มม.", value: "3mm", priceModifier: 0 },
-                    { label: "5 มม.", value: "5mm", priceModifier: 10 },
-                ],
-            },
-            {
-                id: "finish",
-                name: "ผิวอะคริลิค",
-                choices: [
-                    { label: "ใส", value: "clear", priceModifier: 0 },
-                    { label: "ขุ่น (Frosted)", value: "frosted", priceModifier: 5 },
-                    { label: "ดำ", value: "black", priceModifier: 5 },
-                ],
-            },
+        id: "sticker",
+        name: "Custom Sticker",
+        nameTH: "สติ๊กเกอร์",
+        category: "signage",
+        tagline: "สติ๊กเกอร์ไดคัทตามรูป กันน้ำ ราคาส่งต่อดวงถูก",
+        description:
+            "Custom stickers, die-cut to shape. Paper, PP, or PVC. Glossy or matte lamination.",
+        descriptionTH:
+            "สติ๊กเกอร์พิมพ์ตามแบบ เลือกไดคัทตามรูปหรือตัดตรง วัสดุกระดาษ/PP/PVC กันน้ำ เคลือบเงาหรือด้าน ราคาต่อดวงถูกลงเมื่อสั่งจำนวนมาก",
+        unit: "ดวง",
+        tiers: [
+            { minQty: 50, unitPrice: 9 },
+            { minQty: 100, unitPrice: 6 },
+            { minQty: 300, unitPrice: 4 },
+            { minQty: 500, unitPrice: 3 },
+            { minQty: 1000, unitPrice: 2 },
         ],
-    },
-    {
-        id: "premium-badge-pin",
-        name: "Custom Badge / Pin",
-        nameTH: "เข็มกลัด / Badge",
-        category: "premium",
-        description: "Full-color printed badges and pins for events, name tags, and promotional giveaways.",
-        descriptionTH: "เข็มกลัด/แบดจ์พิมพ์เต็มสี สำหรับงานอีเวนต์ ป้ายชื่อ และของแจกโปรโมชัน",
-        basePrice: 25,
-        unit: "ชิ้น",
         minOrder: 50,
-        baseProductionDays: 3,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "shape",
-                name: "รูปทรง",
-                choices: [
-                    { label: "วงกลม 32 มม.", value: "circle32", priceModifier: 0 },
-                    { label: "วงกลม 44 มม.", value: "circle44", priceModifier: 5 },
-                    { label: "ตามรูปแบบ", value: "custom", priceModifier: 10 },
-                ],
-            },
-        ],
-    },
-    {
-        id: "premium-tote-bag",
-        name: "Custom Tote Bag",
-        nameTH: "กระเป๋าผ้าสกรีน",
-        category: "premium",
-        description: "Eco-friendly custom printed tote bags. Available in spunbond, canvas, nylon, and 600D polyester.",
-        descriptionTH: "กระเป๋าผ้าสกรีนโลโก้แบบครบ มีทั้งสปันบอนด์ แคนวาส ผ้าร่ม และ 600D",
-        basePrice: 60,
-        unit: "ใบ",
-        minOrder: 50,
-        baseProductionDays: 7,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "material",
-                name: "วัสดุ",
-                choices: [
-                    { label: "สปันบอนด์", value: "spunbond", priceModifier: 0 },
-                    { label: "แคนวาส", value: "canvas", priceModifier: 40 },
-                    { label: "ผ้าดิบ (Natural Cotton)", value: "raw_cotton", priceModifier: 30 },
-                    { label: "600D โพลีเอสเตอร์", value: "600d", priceModifier: 50 },
-                    { label: "ผ้าร่ม (พับเก็บได้)", value: "nylon_foldable", priceModifier: 35 },
-                ],
-            },
-            {
-                id: "print",
-                name: "การสกรีน",
-                choices: [
-                    { label: "1 สี 1 ด้าน", value: "1c1s", priceModifier: 0 },
-                    { label: "2 สี 1 ด้าน", value: "2c1s", priceModifier: 15 },
-                    { label: "เต็มสี (Full Color)", value: "fullcolor", priceModifier: 40 },
-                ],
-            },
-        ],
-    },
-    {
-        id: "premium-fan",
-        name: "Promotional Fan",
-        nameTH: "พัดโฆษณา",
-        category: "premium",
-        description: "Custom printed promotional fans. Available as flat plastic fans or spring-handle fans.",
-        descriptionTH: "พัดโฆษณาพิมพ์ตามสั่ง มีแบบพัดพลาสติกและพัดสปริง",
-        basePrice: 20,
-        unit: "อัน",
-        minOrder: 100,
-        baseProductionDays: 5,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "type",
-                name: "ประเภทพัด",
-                choices: [
-                    { label: "พัดพลาสติก", value: "plastic", priceModifier: 0 },
-                    { label: "พัดสปริง", value: "spring", priceModifier: 15 },
-                ],
-            },
-        ],
-    },
-    {
-        id: "premium-notebook-pen",
-        name: "Branded Notebook & Pen Set",
-        nameTH: "สมุดโน้ต / ปากกา / เครื่องเขียน",
-        category: "premium",
-        description: "Custom branded notebooks, pens, and stationery sets for corporate gifting.",
-        descriptionTH: "สมุดโน้ต ปากกา และเซ็ตเครื่องเขียนพิมพ์โลโก้สำหรับของขวัญองค์กร",
-        basePrice: 45,
-        unit: "ชิ้น",
-        minOrder: 50,
-        baseProductionDays: 7,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "type",
-                name: "ประเภท",
-                choices: [
-                    { label: "ปากกา", value: "pen", priceModifier: 0 },
-                    { label: "สมุดโน้ต A5", value: "notebook_a5", priceModifier: 40 },
-                    { label: "เซ็ต (สมุด + ปากกา)", value: "set", priceModifier: 70 },
-                ],
-            },
-        ],
-    },
-    {
-        id: "premium-packaging-box",
-        name: "Custom Packaging Box",
-        nameTH: "กล่องบรรจุภัณฑ์",
-        category: "premium",
-        description: "Full-color printed custom packaging boxes for products and corporate gifts.",
-        descriptionTH: "กล่องบรรจุภัณฑ์พิมพ์เต็มสีตามแบบ สำหรับสินค้าและของขวัญองค์กร",
-        basePrice: 25,
-        unit: "ใบ",
-        minOrder: 100,
-        baseProductionDays: 10,
-        images: ["/placeholder.jpg"],
+        qtyStep: 50,
+        baseProductionDays: 2,
         options: [
             {
                 id: "size",
                 name: "ขนาด",
                 choices: [
-                    { label: "เล็ก", value: "sm", priceModifier: 0 },
-                    { label: "กลาง", value: "md", priceModifier: 20 },
-                    { label: "ใหญ่", value: "lg", priceModifier: 50 },
+                    { label: "3×3 ซม.", value: "3x3", unitAdd: 0 },
+                    { label: "5×5 ซม.", value: "5x5", unitAdd: 2 },
+                    { label: "7×7 ซม.", value: "7x7", unitAdd: 4 },
+                    { label: "10×10 ซม.", value: "10x10", unitAdd: 7 },
                 ],
             },
             {
-                id: "finish",
-                name: "ผิวสำเร็จ",
+                id: "material",
+                name: "วัสดุ",
                 choices: [
-                    { label: "เคลือบเงา", value: "glossy", priceModifier: 0 },
-                    { label: "เคลือบด้าน", value: "matte", priceModifier: 10 },
-                    { label: "ปั๊มฟอยล์ทอง", value: "gold_foil", priceModifier: 50 },
+                    { label: "กระดาษอาร์ตมัน", value: "paper", unitAdd: 0 },
+                    { label: "PP กันน้ำ", value: "pp", unitAdd: 1.5 },
+                    { label: "PVC ไวนิล", value: "pvc", unitAdd: 2.5, note: "ทนสุด ใช้นอกอาคาร" },
+                ],
+            },
+            {
+                id: "diecut",
+                name: "การตัด",
+                choices: [
+                    { label: "ตัดตรง (ไม่ไดคัท)", value: "straight", unitAdd: 0 },
+                    {
+                        label: "ไดคัทตามรูป",
+                        value: "diecut",
+                        unitAdd: 1.5,
+                        flatAdd: 250,
+                        addDays: 1,
+                        note: "มีค่าแม่พิมพ์ครั้งเดียว 250฿",
+                    },
+                ],
+            },
+            {
+                id: "coat",
+                name: "เคลือบผิว",
+                choices: [
+                    { label: "ไม่เคลือบ", value: "none", unitAdd: 0 },
+                    { label: "เคลือบเงา", value: "glossy", unitAdd: 1 },
+                    { label: "เคลือบด้าน", value: "matte", unitAdd: 1.5 },
                 ],
             },
         ],
-    },
-
-    // ═══════════════════════════════════════════
-    // GARMENT / SCREEN PRINTING
-    // ═══════════════════════════════════════════
-    {
-        id: "garment-tshirt-dtg",
-        name: "DTG Printed T-Shirt",
-        nameTH: "เสื้อยืด DTG (พิมพ์ดิจิทัล ไม่มีขั้นต่ำ)",
-        category: "garment",
-        description: "Export-grade 100% Cotton Combed T-Shirt with high-resolution Direct To Garment digital printing. No minimum order.",
-        descriptionTH: "เสื้อยืดผ้าคอมบ์ 100% ส่งออก พิมพ์ดิจิทัล DTG ความละเอียดสูง ไม่มีขั้นต่ำ",
-        basePrice: 250,
-        unit: "ตัว",
-        minOrder: 1,
-        baseProductionDays: 2,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "color",
-                name: "สีเสื้อ",
-                choices: [
-                    { label: "ขาว", value: "white", priceModifier: 0 },
-                    { label: "ดำ", value: "black", priceModifier: 0 },
-                    { label: "กรมท่า (Navy)", value: "navy", priceModifier: 0 },
-                    { label: "เทา", value: "gray", priceModifier: 0 },
-                ],
-            },
-            {
-                id: "size",
-                name: "ไซส์",
-                choices: [
-                    { label: "S", value: "S", priceModifier: 0 },
-                    { label: "M", value: "M", priceModifier: 0 },
-                    { label: "L", value: "L", priceModifier: 0 },
-                    { label: "XL", value: "XL", priceModifier: 50 },
-                    { label: "XXL", value: "XXL", priceModifier: 100 },
-                ],
-            },
+        highlights: [
+            "ไดคัทตามรูปได้อิสระ",
+            "วัสดุกันน้ำ PP / PVC ทนทาน",
+            "สั่ง 1,000 ดวงขึ้นไป เหลือดวงละ ~2฿",
         ],
-    },
-    {
-        id: "garment-tshirt-screen",
-        name: "Screen Printed T-Shirt (Bulk)",
-        nameTH: "เสื้อยืดสกรีน (ออเดอร์โรงงาน)",
-        category: "garment",
-        description: "Bulk screen-printed round-neck T-shirts for events, uniforms, and promotions. Best value for large quantities.",
-        descriptionTH: "เสื้อยืดคอกลมสกรีนจำนวนมาก เหมาะสำหรับงานอีเวนต์ ชุดยูนิฟอร์ม และโปรโมชัน คุ้มค่าสำหรับจำนวนมาก",
-        basePrice: 150,
-        unit: "ตัว",
-        minOrder: 24,
-        baseProductionDays: 7,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "colors",
-                name: "จำนวนสีที่สกรีน",
-                choices: [
-                    { label: "1 สี", value: "1c", priceModifier: 0 },
-                    { label: "2 สี", value: "2c", priceModifier: 30 },
-                    { label: "เต็มสี (Sublimation)", value: "sub", priceModifier: 80 },
-                ],
-            },
-            {
-                id: "size",
-                name: "ไซส์",
-                choices: [
-                    { label: "S", value: "S", priceModifier: 0 },
-                    { label: "M", value: "M", priceModifier: 0 },
-                    { label: "L", value: "L", priceModifier: 0 },
-                    { label: "XL", value: "XL", priceModifier: 20 },
-                    { label: "XXL", value: "XXL", priceModifier: 50 },
-                ],
-            },
-        ],
-    },
-    {
-        id: "garment-polo",
-        name: "Custom Polo Shirt",
-        nameTH: "เสื้อโปโลสกรีน / ปัก",
-        category: "garment",
-        description: "Corporate polo shirts with custom logo screen print or embroidery. Available in multiple fabric weights.",
-        descriptionTH: "เสื้อโปโลสำหรับองค์กรพิมพ์สกรีนหรือปักโลโก้ มีหลายน้ำหนักผ้าให้เลือก",
-        basePrice: 280,
-        unit: "ตัว",
-        minOrder: 12,
-        baseProductionDays: 10,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "branding",
-                name: "การตกแต่งโลโก้",
-                choices: [
-                    { label: "สกรีนปก/อก", value: "screen", priceModifier: 0 },
-                    { label: "ปัก (Embroidery)", value: "embroidery", priceModifier: 80 },
-                ],
-            },
-            {
-                id: "size",
-                name: "ไซส์",
-                choices: [
-                    { label: "S", value: "S", priceModifier: 0 },
-                    { label: "M", value: "M", priceModifier: 0 },
-                    { label: "L", value: "L", priceModifier: 0 },
-                    { label: "XL", value: "XL", priceModifier: 30 },
-                    { label: "XXL", value: "XXL", priceModifier: 60 },
-                ],
-            },
-        ],
-    },
-    {
-        id: "garment-cap",
-        name: "Custom Cap / Visor",
-        nameTH: "หมวกแก็ป / หมวกไวเซอร์",
-        category: "garment",
-        description: "Custom printed or embroidered caps and visors for events, sports teams, and corporate branding.",
-        descriptionTH: "หมวกแก็ปและไวเซอร์พิมพ์หรือปักโลโก้ตามสั่ง เหมาะสำหรับอีเวนต์ กีฬา และองค์กร",
-        basePrice: 180,
-        unit: "ใบ",
-        minOrder: 12,
-        baseProductionDays: 7,
-        images: ["/placeholder.jpg"],
-        options: [
-            {
-                id: "type",
-                name: "ประเภทหมวก",
-                choices: [
-                    { label: "หมวกแก็ป 5 ชิ้น", value: "cap5", priceModifier: 0 },
-                    { label: "หมวกแก็ป 6 ชิ้น", value: "cap6", priceModifier: 20 },
-                    { label: "หมวกไวเซอร์", value: "visor", priceModifier: -30 },
-                ],
-            },
-            {
-                id: "branding",
-                name: "การตกแต่งโลโก้",
-                choices: [
-                    { label: "สกรีน", value: "screen", priceModifier: 0 },
-                    { label: "ปัก (Embroidery)", value: "embroidery", priceModifier: 60 },
-                ],
-            },
+        faqs: [
+            { q: "ไดคัทตามรูปคิดราคายังไง?", a: "มีค่าแม่พิมพ์ครั้งเดียว 250฿ + ราคาต่อดวงเพิ่มเล็กน้อย ถ้าสั่งซ้ำลายเดิมไม่ต้องจ่ายค่าแม่พิมพ์อีก" },
+            { q: "ติดนอกอาคาร/โดนน้ำได้ไหม?", a: "แนะนำ PVC ไวนิล + เคลือบ จะกันน้ำและทนแดดได้ดีที่สุด" },
+            { q: "ขั้นต่ำเท่าไร?", a: "ขั้นต่ำ 50 ดวง เพิ่มทีละ 50 ดวง ยิ่งเยอะยิ่งถูกต่อดวง" },
         ],
     },
 ];
 
-// Helper: filter by category
+// ── Helpers ──────────────────────────────────────────────────
 export const getProductsByCategory = (category: ProductCategory): Product[] =>
     products.filter((p) => p.category === category);
 
-// Legacy compatibility export
-export const MOckProducts = products;
+export const getProductById = (id: string): Product | undefined =>
+    products.find((p) => p.id === id);
